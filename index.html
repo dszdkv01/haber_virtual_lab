@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Виртуальная лаборатория • Синтез аммиака (Процесс Габера) • 9 класс</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --primary: #1e40af;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .title-font {
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            font-weight: 600;
+        }
+
+        .lab-container {
+            background: linear-gradient(145deg, #f8fafc 0%, #f1e7ff 100%);
+        }
+
+        .reactor {
+            background: linear-gradient(180deg, #1e2937 0%, #0f172a 100%);
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .molecule {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3);
+        }
+
+        .n2 { background-color: #3b82f6; color: white; }
+        .h2 { background-color: #22c55e; color: white; }
+        .nh3 { background-color: #a855f7; color: white; }
+
+        .reaction-arrow {
+            transition: all 0.4s ease;
+        }
+
+        .lab-header {
+            background: linear-gradient(to right, #1e40af, #3b82f6);
+        }
+
+        .section-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .section-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+
+        .molecule-container {
+            min-height: 120px;
+        }
+
+        .status-success {
+            animation: popIn 0.4s ease forwards;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .yield-bar {
+            transition: width 1.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.3s ease;
+        }
+
+        .virtual-lab {
+            box-shadow: 0 25px 50px -12px rgb(15 23 42 / 0.25);
+        }
+
+        .equation-input {
+            font-size: 1.35rem;
+            font-weight: 700;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .equation-input:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+
+        .hint {
+            font-size: 0.875rem;
+            color: #64748b;
+        }
+
+        .molecule-float {
+            animation: float 2s ease-in-out infinite;
+        }
+
+        .lab-step {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200">
+    <div class="max-w-7xl mx-auto p-4 md:p-6">
+        <!-- Header (minimal) -->
+        <div class="lab-header h-3 rounded-full mb-6"></div>
+
+        <!-- MAIN LAB AREA (full width) -->
+        <div class="max-w-5xl mx-auto">
+                <div class="bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden virtual-lab">
+                    
+                    <!-- Lab Title -->
+                    <div class="px-6 pt-6 pb-4 border-b border-slate-100 bg-white">
+                        <h2 class="text-2xl font-semibold text-slate-900">Синтез аммиака • Процесс Габера</h2>
+                    </div>
+                    
+                    <!-- Step 1: Equation -->
+                    <div class="p-6 border-b border-slate-100 bg-slate-50">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-x-3">
+                                <div class="w-8 h-8 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-sm font-bold">1</div>
+                                <h3 class="font-semibold text-xl text-slate-900">Составь уравнение реакции</h3>
+                            </div>
+                            <div id="eq-status" 
+                                 class="px-4 py-1.5 rounded-3xl text-xs font-medium flex items-center gap-x-2 hidden">
+                            </div>
+                        </div>
+
+                        <!-- Equation Builder -->
+                        <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 bg-white border border-slate-200 rounded-3xl p-5">
+                            <div class="flex items-center gap-x-2 text-2xl font-bold">
+                                <!-- N2 -->
+                                <div class="flex flex-col items-center">
+                                    <input id="coeff-n2" type="number" value="1" min="1" max="5"
+                                           class="equation-input w-16 h-14 border-2 border-blue-300 focus:border-blue-600 rounded-2xl text-center text-blue-700">
+                                    <div class="text-xs text-blue-600 font-semibold mt-1">N₂</div>
+                                </div>
+                                
+                                <div class="text-slate-400 text-3xl font-light mx-1">+</div>
+                                
+                                <!-- H2 -->
+                                <div class="flex flex-col items-center">
+                                    <input id="coeff-h2" type="number" value="3" min="1" max="10"
+                                           class="equation-input w-16 h-14 border-2 border-emerald-300 focus:border-emerald-600 rounded-2xl text-center text-emerald-700">
+                                    <div class="text-xs text-emerald-600 font-semibold mt-1">H₂</div>
+                                </div>
+                                
+                                <div class="text-slate-400 text-3xl font-light mx-1">⇌</div>
+                                
+                                <!-- NH3 -->
+                                <div class="flex flex-col items-center">
+                                    <input id="coeff-nh3" type="number" value="2" min="1" max="5"
+                                           class="equation-input w-16 h-14 border-2 border-purple-300 focus:border-purple-600 rounded-2xl text-center text-purple-700">
+                                    <div class="text-xs text-purple-600 font-semibold mt-1">NH₃</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-center mt-4">
+                            <button onclick="checkEquation()"
+                                    class="px-8 py-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-all text-white font-semibold rounded-3xl flex items-center gap-x-2 shadow-lg shadow-blue-600/30 text-sm">
+                                <i class="fa-solid fa-check-double"></i>
+                                <span>Проверить уравнение</span>
+                            </button>
+                        </div>
+                        
+                        <div id="equation-hint" class="hint text-center mt-3 hidden">
+                            Подсказка: посчитай атомы азота и водорода слева и справа.
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Reactor -->
+                    <div class="p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-x-3">
+                                <div class="w-8 h-8 bg-emerald-600 text-white rounded-2xl flex items-center justify-center text-sm font-bold">2</div>
+                                <h3 class="font-semibold text-xl text-slate-900">Запусти реактор</h3>
+                            </div>
+                            <div id="reactor-status" 
+                                 class="text-xs px-3 py-1 rounded-full font-medium bg-slate-100 text-slate-500 flex items-center gap-x-1.5">
+                                <i class="fa-solid fa-lock"></i>
+                                <span>Сначала проверь уравнение</span>
+                            </div>
+                        </div>
+
+                        <!-- Reactor Visualization -->
+                        <div class="reactor rounded-3xl p-5 mb-5 text-white relative" style="min-height: 210px;">
+                            <div class="flex justify-between items-center h-full relative z-10">
+                                
+                                <!-- Reactants side -->
+                                <div class="flex-1">
+                                    <div class="text-xs uppercase tracking-[1px] text-blue-300 mb-2 pl-1 font-medium">РЕАГЕНТЫ</div>
+                                    <div class="flex gap-x-4 justify-center molecule-container" id="reactants-area">
+                                        <!-- N2 molecules -->
+                                        <div class="flex flex-col items-center">
+                                            <div onclick="highlightMolecule(this)" class="molecule n2 w-14 h-14 rounded-2xl text-sm flex items-center justify-center shadow-inner cursor-pointer" style="box-shadow: 0 0 0 6px rgba(59,130,246,0.2);">
+                                                <div>
+                                                    <div class="font-black text-lg leading-none">N₂</div>
+                                                </div>
+                                            </div>
+                                            <div class="text-[10px] text-blue-300 mt-1">Азот</div>
+                                        </div>
+                                        
+                                        <!-- H2 molecules -->
+                                        <div class="flex flex-col items-center">
+                                            <div onclick="highlightMolecule(this)" class="molecule h2 w-14 h-14 rounded-2xl text-sm flex items-center justify-center shadow-inner cursor-pointer" style="box-shadow: 0 0 0 6px rgba(34,197,94,0.2);">
+                                                <div>
+                                                    <div class="font-black text-lg leading-none">H₂</div>
+                                                </div>
+                                            </div>
+                                            <div class="text-[10px] text-emerald-300 mt-1">Водород</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Arrow / Reaction zone -->
+                                <div class="flex flex-col items-center px-4">
+                                    <div id="reaction-arrow" 
+                                         class="reaction-arrow w-12 h-12 flex items-center justify-center text-4xl text-slate-400 mb-1">
+                                        <i class="fa-solid fa-arrow-right-long"></i>
+                                    </div>
+                                    <div class="text-[10px] text-center text-slate-400 font-medium">РЕАКЦИЯ</div>
+                                </div>
+
+                                <!-- Products side -->
+                                <div class="flex-1">
+                                    <div class="text-xs uppercase tracking-[1px] text-purple-300 mb-2 text-right pr-1 font-medium">ПРОДУКТ</div>
+                                    <div class="flex justify-end molecule-container" id="products-area">
+                                        <div class="flex flex-col items-center">
+                                            <div id="nh3-molecules" 
+                                                 class="flex flex-wrap gap-1.5 justify-end max-w-[110px]">
+                                                <!-- NH3 molecules will be added dynamically via JS -->
+                                            </div>
+                                            <div class="text-[10px] text-purple-300 mt-1 text-right">Аммиак</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Overlay when not ready -->
+                            <div id="reactor-overlay" 
+                                 class="absolute inset-0 bg-slate-900/70 backdrop-blur-sm rounded-3xl flex items-center justify-center z-20">
+                                <div class="text-center">
+                                    <i class="fa-solid fa-lock text-3xl text-slate-400 mb-2"></i>
+                                    <div class="text-sm text-slate-300">Уравнение должно быть верным</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Controls -->
+                        <div class="grid grid-cols-1 gap-4">
+                            
+                            <!-- Temperature -->
+                            <div class="bg-slate-50 border border-slate-200 rounded-3xl p-5">
+                                <div class="flex justify-between items-center mb-2">
+                                    <div class="flex items-center gap-x-2 text-sm font-medium text-slate-700">
+                                        <i class="fa-solid fa-temperature-high text-orange-500"></i>
+                                        <span>Температура</span>
+                                    </div>
+                                    <span id="temp-value" class="font-mono font-semibold text-orange-600">200 °C</span>
+                                </div>
+                                <input type="range" id="temp-slider" min="200" max="600" step="10" value="200"
+                                       class="w-full accent-orange-500" oninput="updateConditions()">
+                                <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                                    <div>200°C</div>
+                                    <div>600°C</div>
+                                </div>
+                            </div>
+
+                            <!-- Pressure -->
+                            <div class="bg-slate-50 border border-slate-200 rounded-3xl p-5">
+                                <div class="flex justify-between items-center mb-2">
+                                    <div class="flex items-center gap-x-2 text-sm font-medium text-slate-700">
+                                        <i class="fa-solid fa-compress-arrows-alt text-sky-500"></i>
+                                        <span>Давление</span>
+                                    </div>
+                                    <span id="pressure-value" class="font-mono font-semibold text-sky-600">1 атм</span>
+                                </div>
+                                <input type="range" id="pressure-slider" min="1" max="300" step="10" value="1"
+                                       class="w-full accent-sky-500" oninput="updateConditions()">
+                                <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                                    <div>1 атм</div>
+                                    <div>300 атм</div>
+                                </div>
+                            </div>
+
+                            <!-- Catalyst & Removal -->
+                            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                                <!-- Катализатор -->
+                                <div class="bg-emerald-50 border border-emerald-200 rounded-3xl p-4 flex items-center justify-between">
+                                    <div>
+                                        <div class="font-medium text-emerald-700 flex items-center gap-x-2">
+                                            <i class="fa-solid fa-atom"></i>
+                                            <span>Катализатор (Fe)</span>
+                                        </div>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="catalyst-toggle" checked onchange="updateConditions()" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-emerald-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-emerald-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-emerald-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                                    </label>
+                                </div>
+
+                                <!-- Отвод NH₃ -->
+                                <div class="bg-purple-50 border border-purple-200 rounded-3xl p-4 flex items-center justify-between">
+                                    <div>
+                                        <div class="font-medium text-purple-700 flex items-center gap-x-2">
+                                            <i class="fa-solid fa-arrow-up-from-water-pump"></i>
+                                            <span>Непрерывный отвод NH₃</span>
+                                        </div>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="remove-nh3-toggle" checked onchange="updateConditions()" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-purple-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-purple-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-purple-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
+                                    </label>
+                                </div>
+
+                                <!-- Инертный газ (не влияет) -->
+                                <div class="bg-slate-50 border border-slate-200 rounded-3xl p-4 flex items-center justify-between">
+                                    <div>
+                                        <div class="font-medium text-slate-700 flex items-center gap-x-2">
+                                            <i class="fa-solid fa-wind"></i>
+                                            <span>Добавление Ar (инертный газ)</span>
+                                        </div>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="inert-gas-toggle" onchange="updateConditions()" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-slate-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-slate-500"></div>
+                                    </label>
+                                </div>
+
+                                <!-- Увеличение объёма (смещает влево) -->
+                                <div class="bg-orange-50 border border-orange-200 rounded-3xl p-4 flex items-center justify-between">
+                                    <div>
+                                        <div class="font-medium text-orange-700 flex items-center gap-x-2">
+                                            <i class="fa-solid fa-expand-arrows-alt"></i>
+                                            <span>Увеличение объёма</span>
+                                        </div>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="volume-increase-toggle" onchange="updateConditions()" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-orange-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-orange-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-orange-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-500"></div>
+                                    </label>
+                                </div>
+
+                                <!-- Добавление избытка N₂ -->
+                                <div class="bg-blue-50 border border-blue-200 rounded-3xl p-4 flex items-center justify-between">
+                                    <div>
+                                        <div class="font-medium text-blue-700 flex items-center gap-x-2">
+                                            <i class="fa-solid fa-plus-circle"></i>
+                                            <span>Избыток N₂</span>
+                                        </div>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="excess-n2-toggle" checked onchange="updateConditions()" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-blue-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-blue-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                                    </label>
+                                </div>
+
+                                <!-- Рециркуляция газов -->
+                                <div class="bg-teal-50 border border-teal-200 rounded-3xl p-4 flex items-center justify-between">
+                                    <div>
+                                        <div class="font-medium text-teal-700 flex items-center gap-x-2">
+                                            <i class="fa-solid fa-sync-alt"></i>
+                                            <span>Рециркуляция газов</span>
+                                        </div>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="recycle-toggle" checked onchange="updateConditions()" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-teal-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-teal-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-teal-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-teal-600"></div>
+                                    </label>
+                                </div>
+
+                                <!-- Добавление NH₃ (продукт) - влево -->
+                                <div class="bg-red-50 border border-red-200 rounded-3xl p-4 flex items-center justify-between">
+                                    <div>
+                                        <div class="font-medium text-red-700 flex items-center gap-x-2">
+                                            <i class="fa-solid fa-minus-circle"></i>
+                                            <span>Добавление NH₃</span>
+                                        </div>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="add-nh3-toggle" onchange="updateConditions()" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-red-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-red-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-red-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-500"></div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action buttons -->
+                        <div class="flex flex-col sm:flex-row gap-3 mt-6">
+                            <button onclick="runReaction()"
+                                    id="run-btn"
+                                    disabled
+                                    class="flex-1 px-8 py-4 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-400 transition-all text-white font-semibold rounded-3xl flex items-center justify-center gap-x-3 text-base shadow-lg shadow-emerald-600/30 disabled:shadow-none">
+                                <i class="fa-solid fa-play mr-1"></i>
+                                <span>ЗАПУСТИТЬ РЕАКЦИЮ</span>
+                            </button>
+                            
+                            <button onclick="resetLab()"
+                                    class="px-6 py-4 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium rounded-3xl flex items-center justify-center gap-x-2 text-sm">
+                                <i class="fa-solid fa-undo"></i>
+                                <span>Сбросить</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Results -->
+                    <div id="results-panel" class="hidden border-t border-slate-100 bg-emerald-50 p-6">
+                        <div class="flex flex-col md:flex-row md:items-center gap-y-4 justify-between">
+                            <div>
+                                <div class="text-emerald-700 font-semibold text-lg flex items-center gap-x-2">
+                                    <i class="fa-solid fa-tachometer-alt"></i>
+                                    <span>Результат реакции</span>
+                                </div>
+                                <div id="yield-text" class="text-5xl font-bold text-emerald-600 tabular-nums tracking-tighter">78</div>
+                                <div class="text-emerald-600 text-sm -mt-1">выход аммиака</div>
+                            </div>
+                            
+                            <div class="flex-1 max-w-md">
+                                <div class="h-4 bg-emerald-200 rounded-full overflow-hidden mb-1.5">
+                                    <div id="yield-bar" 
+                                         class="yield-bar h-4 bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full transition-all"
+                                         style="width: 0%"></div>
+                                </div>
+                                <div class="flex justify-between text-xs text-emerald-600">
+                                    <div>0%</div>
+                                    <div id="yield-comment" class="font-medium"></div>
+                                    <div>100%</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="result-message" class="mt-4 text-sm bg-white border border-emerald-200 rounded-2xl p-3 text-emerald-700"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer info -->
+        <div class="mt-6 text-center">
+            <div class="inline-flex items-center gap-x-2 text-xs text-slate-400 bg-slate-900 px-4 py-2 rounded-3xl">
+                <i class="fa-solid fa-info-circle"></i>
+                <span>Эта виртуальная лаборатория помогает понять обратимые реакции и химическое равновесие (9.3.3.1 — 9.3.3.2)</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tailwind script
+        function initTailwind() {
+            document.documentElement.style.setProperty('--accent', '#1e40af');
+        }
+
+        let equationCorrect = false;
+        let reactionRunning = false;
+
+        function updateConditions() {
+            if (!equationCorrect) return;
+            
+            const temp = parseInt(document.getElementById('temp-slider').value);
+            const pressure = parseInt(document.getElementById('pressure-slider').value);
+            
+            document.getElementById('temp-value').innerHTML = `${temp} °C`;
+            document.getElementById('pressure-value').innerHTML = `${pressure} атм`;
+            
+            // Live preview hint
+            if (document.getElementById('results-panel').classList.contains('hidden') === false) {
+                // If results already shown, update yield live (optional)
+            }
+        }
+
+        function checkEquation() {
+            const n2 = parseInt(document.getElementById('coeff-n2').value) || 0;
+            const h2 = parseInt(document.getElementById('coeff-h2').value) || 0;
+            const nh3 = parseInt(document.getElementById('coeff-nh3').value) || 0;
+            
+            const statusEl = document.getElementById('eq-status');
+            const hintEl = document.getElementById('equation-hint');
+            const runBtn = document.getElementById('run-btn');
+            const overlay = document.getElementById('reactor-overlay');
+            const reactorStatus = document.getElementById('reactor-status');
+            
+            // Check balance correctly
+            // Nitrogen atoms: left = n2 × 2, right = nh3 × 1
+            // Hydrogen atoms: left = h2 × 2, right = nh3 × 3
+            const nBalanced = (n2 * 2 === nh3);
+            const hBalanced = (h2 * 2 === nh3 * 3);
+            
+            if (nBalanced && hBalanced && n2 > 0 && h2 > 0 && nh3 > 0) {
+                // CORRECT
+                equationCorrect = true;
+                
+                statusEl.className = `px-4 py-1.5 rounded-3xl text-xs font-medium flex items-center gap-x-2 bg-emerald-100 text-emerald-700`;
+                statusEl.innerHTML = `<i class="fa-solid fa-check-circle"></i> <span>Уравнение верное!</span>`;
+                statusEl.classList.remove('hidden');
+                
+                hintEl.classList.add('hidden');
+                
+                // Unlock reactor
+                overlay.style.display = 'none';
+                runBtn.disabled = false;
+                reactorStatus.innerHTML = `<i class="fa-solid fa-check text-emerald-500"></i> <span class="text-emerald-600">Реактор готов</span>`;
+                reactorStatus.className = `text-xs px-3 py-1 rounded-full font-medium bg-emerald-100 text-emerald-700 flex items-center gap-x-1.5`;
+                
+                // Visual feedback on molecules
+                document.querySelectorAll('.molecule').forEach(el => {
+                    el.style.boxShadow = '0 0 0 6px rgba(16, 185, 129, 0.25)';
+                });
+                
+            } else {
+                // INCORRECT
+                equationCorrect = false;
+                statusEl.className = `px-4 py-1.5 rounded-3xl text-xs font-medium flex items-center gap-x-2 bg-red-100 text-red-700`;
+                statusEl.innerHTML = `<i class="fa-solid fa-times-circle"></i> <span>Ошибка баланса!</span>`;
+                statusEl.classList.remove('hidden');
+                
+                hintEl.classList.remove('hidden');
+                hintEl.innerHTML = `Подсказка: N₂ даёт 2 атома N, H₂ — 2 атома H. NH₃ содержит 1 атом N и 3 атома H.`;
+                
+                runBtn.disabled = true;
+                overlay.style.display = 'flex';
+                reactorStatus.innerHTML = `<i class="fa-solid fa-lock"></i> <span>Проверь уравнение</span>`;
+                reactorStatus.className = `text-xs px-3 py-1 rounded-full font-medium bg-slate-100 text-slate-500 flex items-center gap-x-1.5`;
+                
+                document.querySelectorAll('.molecule').forEach(el => {
+                    el.style.boxShadow = '0 0 0 6px rgba(239, 68, 68, 0.15)';
+                });
+            }
+        }
+
+        function highlightMolecule(element) {
+            element.style.transform = 'scale(1.15)';
+            setTimeout(() => {
+                element.style.transform = 'scale(1)';
+            }, 280);
+        }
+
+        function updateYieldBar(percentage) {
+            const bar = document.getElementById('yield-bar');
+            const text = document.getElementById('yield-text');
+            const comment = document.getElementById('yield-comment');
+            
+            bar.style.width = `${percentage}%`;
+            
+            if (percentage >= 85) {
+                bar.style.background = 'linear-gradient(to right, #10b981, #059669)';
+                comment.innerHTML = 'Отличный результат!';
+                comment.style.color = '#059669';
+            } else if (percentage >= 65) {
+                bar.style.background = 'linear-gradient(to right, #22c55e, #16a34a)';
+                comment.innerHTML = 'Хороший выход';
+                comment.style.color = '#16a34a';
+            } else if (percentage >= 45) {
+                bar.style.background = 'linear-gradient(to right, #eab308, #ca8a04)';
+                comment.innerHTML = 'Средний результат';
+                comment.style.color = '#ca8a04';
+            } else {
+                bar.style.background = 'linear-gradient(to right, #f59e0b, #d97706)';
+                comment.innerHTML = 'Нужно улучшить условия';
+                comment.style.color = '#d97706';
+            }
+            
+            // Animate number
+            let current = 0;
+            const interval = setInterval(() => {
+                current += Math.ceil(percentage / 18);
+                if (current >= percentage) {
+                    current = percentage;
+                    clearInterval(interval);
+                }
+                text.textContent = current;
+            }, 45);
+        }
+
+        function runReaction() {
+            if (!equationCorrect || reactionRunning) return;
+            
+            reactionRunning = true;
+            const runBtn = document.getElementById('run-btn');
+            runBtn.disabled = true;
+            runBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i> <span>Реакция идёт...</span>`;
+            
+            // Get conditions
+            const temp = parseInt(document.getElementById('temp-slider').value);
+            const pressure = parseInt(document.getElementById('pressure-slider').value);
+            const hasCatalyst = document.getElementById('catalyst-toggle').checked;
+            const removeNH3 = document.getElementById('remove-nh3-toggle').checked;
+            const hasInertGas = document.getElementById('inert-gas-toggle').checked;
+            const volumeIncreased = document.getElementById('volume-increase-toggle').checked;
+            const excessN2 = document.getElementById('excess-n2-toggle').checked;
+            const recycle = document.getElementById('recycle-toggle').checked;
+            const addNH3 = document.getElementById('add-nh3-toggle').checked;
+            
+            // === Реалистичная модель (с опасными зонами) ===
+            let yieldPercent = 15; // base
+            let reactorBroken = false;
+            let warningMessage = '';
+
+            // --- Проверка критических значений (реактор ломается) ---
+            if (temp > 570) {
+                reactorBroken = true;
+                warningMessage = `Реактор повреждён! Слишком высокая температура (${temp}°C). Катализатор разрушается.`;
+            } 
+            else if (pressure > 285) {
+                reactorBroken = true;
+                warningMessage = `Реактор не выдержал! Давление ${pressure} атм слишком высокое для оборудования.`;
+            } 
+            else {
+                // Нормальный расчёт выхода
+                
+                // Температура
+                if (temp >= 400 && temp <= 500) {
+                    yieldPercent += 30;           // отличный диапазон
+                } else if (temp >= 350 && temp <= 550) {
+                    yieldPercent += 18;
+                } else if (temp < 320) {
+                    yieldPercent -= 10;           // слишком холодно
+                } else if (temp > 550) {
+                    yieldPercent -= 15;           // слишком горячо, равновесие смещается влево
+                }
+
+                // Давление
+                if (pressure >= 200 && pressure <= 280) {
+                    yieldPercent += 35;
+                } else if (pressure >= 120) {
+                    yieldPercent += 20;
+                } else if (pressure < 80) {
+                    yieldPercent -= 20;           // слишком низкое давление
+                }
+
+                // Катализатор и отвод продукта
+                if (hasCatalyst) yieldPercent += 12;
+                if (removeNH3) yieldPercent += 10;
+
+                // Новые условия
+                const hasInertGas = document.getElementById('inert-gas-toggle').checked;
+                const volumeIncreased = document.getElementById('volume-increase-toggle').checked;
+
+                if (hasInertGas) {
+                    yieldPercent -= 5; // почти не влияет, небольшое разбавление
+                }
+                if (volumeIncreased) {
+                    yieldPercent -= 18; // увеличение объёма смещает равновесие влево (4 молекулы → 2)
+                }
+
+                // Новые условия
+                if (excessN2) yieldPercent += 14;      // избыток N₂ сдвигает равновесие вправо
+                if (recycle) yieldPercent += 22;       // рециркуляция сильно повышает общий выход (реальная практика)
+
+                // Условия, сдвигающие влево (вредные)
+                if (addNH3) yieldPercent -= 20;        // добавление продукта сдвигает равновесие влево
+            }
+
+            // Ограничение
+            if (yieldPercent < 5) yieldPercent = 5;
+            if (yieldPercent > 92) yieldPercent = 92;
+            
+            // Show results panel
+            setTimeout(() => {
+                document.getElementById('results-panel').classList.remove('hidden');
+                
+                if (reactorBroken) {
+                    // Реактор сломан
+                    document.getElementById('results-panel').classList.remove('status-success');
+                    document.getElementById('results-panel').classList.add('bg-red-50', 'border-red-200');
+                    updateYieldBar(0);
+                    
+                    const msgEl = document.getElementById('result-message');
+                    msgEl.innerHTML = `<span class="text-red-700 font-semibold">${warningMessage}</span><br><br>
+                    <span class="text-red-600">Выход аммиака = 0%. Реактор требует ремонта.</span>`;
+                    
+                    document.getElementById('reaction-arrow').style.color = '#ef4444';
+                    document.getElementById('reaction-arrow').innerHTML = `<i class="fa-solid fa-exclamation-triangle"></i>`;
+                    
+                } else {
+                    // Нормальная работа
+                    document.getElementById('results-panel').classList.add('status-success');
+                    updateYieldBar(Math.round(yieldPercent));
+                    
+                    const msgEl = document.getElementById('result-message');
+                    let message = '';
+                    
+                    if (yieldPercent >= 80) {
+                        message = `Отличная работа! При таких условиях выход аммиака высокий. Это позволяет эффективно производить удобрения для сельского хозяйства Северного Казахстана.`;
+                    } else if (yieldPercent >= 55) {
+                        message = `Хороший результат. Реакция идёт успешно. Попробуй оптимизировать температуру и давление.`;
+                    } else {
+                        message = `Выход низкий. Слишком низкая температура или давление сильно снижают выход продукта.`;
+                    }
+                    
+                    msgEl.innerHTML = message;
+                    
+                    document.getElementById('reaction-arrow').style.color = '#22c55e';
+                    document.getElementById('reaction-arrow').innerHTML = `<i class="fa-solid fa-check-double"></i>`;
+                }
+                
+                // Animate NH3 molecules appearing
+                createNH3Molecules(Math.floor(yieldPercent / 12) + 3);
+                
+                // Change arrow color
+                document.getElementById('reaction-arrow').style.color = '#22c55e';
+                document.getElementById('reaction-arrow').innerHTML = `<i class="fa-solid fa-check-double"></i>`;
+                
+                runBtn.innerHTML = `<i class="fa-solid fa-check mr-2"></i> <span>Реакция завершена</span>`;
+                runBtn.style.background = 'linear-gradient(to right, #166534, #15803d)';
+                
+                reactionRunning = false;
+            }, 1350);
+        }
+
+        function createNH3Molecules(count) {
+            const container = document.getElementById('nh3-molecules');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < count; i++) {
+                const mol = document.createElement('div');
+                mol.className = `molecule nh3 w-9 h-9 rounded-2xl text-[10px] flex items-center justify-center shadow-inner flex-shrink-0 molecule-float`;
+                mol.style.animationDelay = `${i * 80}ms`;
+                mol.innerHTML = `<div class="font-black">NH₃</div>`;
+                
+                // Click to highlight
+                mol.onclick = () => highlightMolecule(mol);
+                
+                container.appendChild(mol);
+            }
+        }
+
+        function resetLab() {
+            // Reset equation
+            document.getElementById('coeff-n2').value = 1;
+            document.getElementById('coeff-h2').value = 3;
+            document.getElementById('coeff-nh3').value = 2;
+            
+            // Reset status
+            const statusEl = document.getElementById('eq-status');
+            statusEl.classList.add('hidden');
+            document.getElementById('equation-hint').classList.add('hidden');
+            
+            // Reset reactor
+            document.getElementById('reactor-overlay').style.display = 'flex';
+            document.getElementById('run-btn').disabled = true;
+            document.getElementById('run-btn').innerHTML = `<i class="fa-solid fa-play mr-1"></i> <span>ЗАПУСТИТЬ РЕАКЦИЮ</span>`;
+            document.getElementById('run-btn').style.background = '';
+            document.getElementById('run-btn').classList.remove('from-emerald-700');
+            
+            document.getElementById('reactor-status').innerHTML = `<i class="fa-solid fa-lock"></i> <span>Сначала проверь уравнение</span>`;
+            document.getElementById('reactor-status').className = `text-xs px-3 py-1 rounded-full font-medium bg-slate-100 text-slate-500 flex items-center gap-x-1.5`;
+            
+            document.getElementById('reaction-arrow').style.color = '';
+            document.getElementById('reaction-arrow').innerHTML = `<i class="fa-solid fa-arrow-right-long"></i>`;
+            
+            // Clear NH3
+            document.getElementById('nh3-molecules').innerHTML = '';
+            
+            // Hide results
+            document.getElementById('results-panel').classList.add('hidden');
+            document.getElementById('results-panel').classList.remove('status-success');
+            
+            // Reset conditions to good defaults
+            document.getElementById('temp-slider').value = 200;
+            document.getElementById('pressure-slider').value = 1;
+            document.getElementById('catalyst-toggle').checked = true;
+            document.getElementById('remove-nh3-toggle').checked = true;
+            
+            document.getElementById('temp-value').innerHTML = '450 °C';
+            document.getElementById('pressure-value').innerHTML = '250 атм';
+            
+            // Reset molecule styles
+            document.querySelectorAll('.molecule').forEach(el => {
+                el.style.boxShadow = '0 0 0 6px rgba(59, 130, 246, 0.2)';
+            });
+            
+            equationCorrect = false;
+            reactionRunning = false;
+        }
+
+        function initSliders() {
+            // Set initial values display
+            const tempSlider = document.getElementById('temp-slider');
+            const pressureSlider = document.getElementById('pressure-slider');
+            
+            tempSlider.oninput = function() {
+                document.getElementById('temp-value').innerHTML = `${this.value} °C`;
+                if (equationCorrect) {
+                    // subtle live feedback
+                }
+            };
+            
+            pressureSlider.oninput = function() {
+                document.getElementById('pressure-value').innerHTML = `${this.value} атм`;
+            };
+            
+            // Initial display
+            document.getElementById('temp-value').innerHTML = `${tempSlider.value} °C`;
+            document.getElementById('pressure-value').innerHTML = `${pressureSlider.value} атм`;
+        }
+
+        function initKeyboardSupport() {
+            // Allow Enter to check equation
+            const inputs = document.querySelectorAll('.equation-input');
+            inputs.forEach(input => {
+                input.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        checkEquation();
+                    }
+                });
+                
+                // Live check on change (optional gentle)
+                input.addEventListener('input', function() {
+                    const status = document.getElementById('eq-status');
+                    if (!status.classList.contains('hidden')) {
+                        status.classList.add('hidden');
+                    }
+                });
+            });
+            
+            // Bonus: click on reactor area gives hint if locked
+            document.getElementById('reactor-overlay').addEventListener('click', function() {
+                if (!equationCorrect) {
+                    const hint = document.getElementById('equation-hint');
+                    hint.classList.remove('hidden');
+                    hint.innerHTML = 'Сначала правильно составь уравнение в шаге 1!';
+                    setTimeout(() => {
+                        if (!equationCorrect) hint.classList.add('hidden');
+                    }, 2200);
+                }
+            });
+        }
+
+        function initMoleculeTooltips() {
+            // Add simple title tooltips
+            const n2 = document.querySelector('.n2');
+            const h2 = document.querySelector('.h2');
+            
+            if (n2) n2.title = 'Молекула азота N₂ (газ)';
+            if (h2) h2.title = 'Молекула водорода H₂ (газ)';
+        }
+
+        // Initialize everything
+        function initializeLab() {
+            initTailwind();
+            initSliders();
+            initKeyboardSupport();
+            initMoleculeTooltips();
+            
+            // Start with 1 in all fields so students have to balance it themselves
+            document.getElementById('coeff-n2').value = 1;
+            document.getElementById('coeff-h2').value = 1;
+            document.getElementById('coeff-nh3').value = 1;
+            
+            // Easter egg: click logo area resets
+            const header = document.querySelector('.lab-header');
+            if (header) {
+                header.style.cursor = 'pointer';
+                header.addEventListener('click', function(e) {
+                    if (e.target.closest('.virtual-lab') === null) {
+                        // only if clicked on header itself
+                        if (confirm('Сбросить всю лабораторию?')) {
+                            resetLab();
+                        }
+                    }
+                });
+            }
+            
+            // Initial message
+            console.log('%c[Virtual Lab] Haber process lab initialized for 9th grade RK chemistry', 'color:#64748b');
+        }
+
+        // Boot
+        window.onload = initializeLab;
+    </script>
+</body>
+</html>
